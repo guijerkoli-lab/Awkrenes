@@ -1,0 +1,319 @@
+-- Serviços do Roblox
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+
+-- Variáveis de controle
+local savedCFrame = nil
+local isFlinging = false
+
+-- ==========================================
+-- 1. CRIANDO A INTERFACE (GUI) VIA SCRIPT
+-- ==========================================
+
+-- ScreenGui Principal
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MenuTeleporteGui"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Ícone / Botão para Abrir o Menu
+local iconButton = Instance.new("TextButton")
+iconButton.Name = "IconeMenu"
+iconButton.Size = UDim2.new(0, 50, 0, 50)
+iconButton.Position = UDim2.new(0, 20, 0.5, -25)
+iconButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+iconButton.Text = "📍"
+iconButton.TextSize = 25
+iconButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+iconButton.Parent = screenGui
+
+local iconCorner = Instance.new("UICorner")
+iconCorner.CornerRadius = UDim.new(0, 10)
+iconCorner.Parent = iconButton
+
+-- Janela do Menu Principal
+local menuFrame = Instance.new("Frame")
+menuFrame.Name = "MenuPrincipal"
+menuFrame.Size = UDim2.new(0, 200, 0, 260)
+menuFrame.Position = UDim2.new(0, 80, 0.5, -130)
+menuFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+menuFrame.Visible = false
+menuFrame.Parent = screenGui
+
+local menuCorner = Instance.new("UICorner")
+menuCorner.CornerRadius = UDim.new(0, 12)
+menuCorner.Parent = menuFrame
+
+-- Título do Menu
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, 0, 0, 30)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "Menu Posição"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 16
+titleLabel.Font = Enum.Font.SourceSansBold
+titleLabel.Parent = menuFrame
+
+-- Botão "Save TP"
+local saveButton = Instance.new("TextButton")
+saveButton.Name = "SaveButton"
+saveButton.Size = UDim2.new(0, 160, 0, 40)
+saveButton.Position = UDim2.new(0.5, -80, 0, 40)
+saveButton.BackgroundColor3 = Color3.fromRGB(46, 204, 113)
+saveButton.Text = "Save TP"
+saveButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+saveButton.TextSize = 18
+saveButton.Font = Enum.Font.SourceSans
+saveButton.Parent = menuFrame
+
+local saveCorner = Instance.new("UICorner")
+saveCorner.CornerRadius = UDim.new(0, 8)
+saveCorner.Parent = saveButton
+
+-- Botão "TP"
+local tpButton = Instance.new("TextButton")
+tpButton.Name = "TPButton"
+tpButton.Size = UDim2.new(0, 160, 0, 40)
+tpButton.Position = UDim2.new(0.5, -80, 0, 95)
+tpButton.BackgroundColor3 = Color3.fromRGB(52, 152, 219)
+tpButton.Text = "Teleportar"
+tpButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+tpButton.TextSize = 18
+tpButton.Font = Enum.Font.SourceSans
+tpButton.Parent = menuFrame
+
+local tpCorner = Instance.new("UICorner")
+tpCorner.CornerRadius = UDim.new(0, 8)
+tpCorner.Parent = tpButton
+
+-- Botão "Reset"
+local resetButton = Instance.new("TextButton")
+resetButton.Name = "ResetButton"
+resetButton.Size = UDim2.new(0, 160, 0, 40)
+resetButton.Position = UDim2.new(0.5, -80, 0, 150)
+resetButton.BackgroundColor3 = Color3.fromRGB(231, 76, 60)
+resetButton.Text = "Reset"
+resetButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+resetButton.TextSize = 18
+resetButton.Font = Enum.Font.SourceSans
+resetButton.Parent = menuFrame
+
+local resetCorner = Instance.new("UICorner")
+resetCorner.CornerRadius = UDim.new(0, 8)
+resetCorner.Parent = resetButton
+
+-- Botão "Fling"
+local flingButton = Instance.new("TextButton")
+flingButton.Name = "FlingButton"
+flingButton.Size = UDim2.new(0, 160, 0, 40)
+flingButton.Position = UDim2.new(0.5, -80, 0, 205)
+flingButton.BackgroundColor3 = Color3.fromRGB(155, 89, 182)
+flingButton.Text = "Fling Lista ➔"
+flingButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+flingButton.TextSize = 18
+flingButton.Font = Enum.Font.SourceSans
+flingButton.Parent = menuFrame
+
+local flingCorner = Instance.new("UICorner")
+flingCorner.CornerRadius = UDim.new(0, 8)
+flingCorner.Parent = flingButton
+
+-- ==========================================
+-- PAINEL DA LISTA DE JOGADORES (FLING LIST)
+-- ==========================================
+local listFrame = Instance.new("Frame")
+listFrame.Name = "FlingListFrame"
+listFrame.Size = UDim2.new(0, 180, 0, 260)
+listFrame.Position = UDim2.new(1, 5, 0, 0)
+listFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+listFrame.Visible = false
+listFrame.Parent = menuFrame
+
+local listCorner = Instance.new("UICorner")
+listCorner.CornerRadius = UDim.new(0, 12)
+listCorner.Parent = listFrame
+
+local listTitle = Instance.new("TextLabel")
+listTitle.Size = UDim2.new(1, 0, 0, 30)
+listTitle.BackgroundTransparency = 1
+listTitle.Text = "Escolha o Alvo"
+listTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+listTitle.TextSize = 14
+listTitle.Font = Enum.Font.SourceSansBold
+listTitle.Parent = listFrame
+
+local refreshButton = Instance.new("TextButton")
+refreshButton.Name = "RefreshButton"
+refreshButton.Size = UDim2.new(0, 25, 0, 25)
+refreshButton.Position = UDim2.new(1, -30, 0, 3)
+refreshButton.BackgroundTransparency = 1
+refreshButton.Text = "🔄"
+refreshButton.TextSize = 14
+refreshButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+refreshButton.Parent = listFrame
+
+local scrollingFrame = Instance.new("ScrollingFrame")
+scrollingFrame.Size = UDim2.new(1, -10, 1, -40)
+scrollingFrame.Position = UDim2.new(0, 5, 0, 35)
+scrollingFrame.BackgroundTransparency = 1
+scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+scrollingFrame.ScrollBarThickness = 4
+scrollingFrame.Parent = listFrame
+
+local uiListLayout = Instance.new("UIListLayout")
+uiListLayout.Parent = scrollingFrame
+uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+uiListLayout.Padding = UDim.new(0, 5)
+
+-- ==========================================
+-- 2. LÓGICA E FUNCIONALIDADES
+-- ==========================================
+
+player.CharacterAdded:Connect(function(newCharacter)
+	character = newCharacter
+end)
+
+iconButton.MouseButton1Click:Connect(function()
+	menuFrame.Visible = not menuFrame.Visible
+	if not menuFrame.Visible then
+		listFrame.Visible = false
+	end
+end)
+
+saveButton.MouseButton1Click:Connect(function()
+	character = player.Character
+	if character and character:FindFirstChild("HumanoidRootPart") then
+		savedCFrame = character.HumanoidRootPart.CFrame
+		saveButton.Text = "¡Salvo com Sucesso!"
+		task.wait(1)
+		saveButton.Text = "Save TP"
+	end
+end)
+
+tpButton.MouseButton1Click:Connect(function()
+	character = player.Character
+	if savedCFrame then
+		if character and character:FindFirstChild("HumanoidRootPart") then
+			character.HumanoidRootPart.CFrame = savedCFrame
+		end
+	else
+		tpButton.Text = "Nenhuma pos. salva!"
+		task.wait(1)
+		tpButton.Text = "Teleportar"
+	end
+end)
+
+resetButton.MouseButton1Click:Connect(function()
+	character = player.Character
+	if character and character:FindFirstChild("Humanoid") then
+		character.Humanoid.Health = 0
+	end
+end)
+
+flingButton.MouseButton1Click:Connect(function()
+	listFrame.Visible = not listFrame.Visible
+end)
+
+-- Nova Função de Fling Multiplicado (Foco em empurrar para baixo/fora)
+local function doFling(targetPlayer)
+	if isFlinging then return end
+	character = player.Character
+	
+	if not targetPlayer or not targetPlayer.Character or not targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+		return
+	end
+	
+	local myRoot = character:FindFirstChild("HumanoidRootPart")
+	local targetRoot = targetPlayer.Character.HumanoidRootPart
+	
+	if myRoot and targetRoot then
+		isFlinging = true
+		
+		-- Guarda sua posição inicial com precisão
+		local originalPos = myRoot.CFrame
+		
+		local startTime = os.clock()
+		local connection
+		
+		connection = RunService.Heartbeat:Connect(function()
+			-- Mantém o loop por 7 segundos para garantir que o alvo seja isolado no void
+			if os.clock() - startTime > 7 or not targetRoot or not myRoot then
+				connection:Disconnect()
+				isFlinging = false
+				
+				-- Zera forças acumuladas e retorna
+				myRoot.Velocity = Vector3.new(0,0,0)
+				myRoot.RotVelocity = Vector3.new(0,0,0)
+				myRoot.CFrame = originalPos
+				return
+			end
+			
+			-- Desativa colisões para fundir os corpos antes do impacto físico
+			for _, part in pairs(character:GetChildren()) do
+				if part:IsA("BasePart") then
+					part.CanCollide = false
+				end
+			end
+			
+			-- Velocidade linear extrema empurrando DIAGONALMENTE PARA BAIXO (-Y)
+			myRoot.Velocity = Vector3.new(99999, -99999, 99999)
+			-- Velocidade de rotação máxima permitida no motor físico
+			myRoot.RotVelocity = Vector3.new(500000, 500000, 500000)
+			
+			-- Cola logo acima do torso do alvo inclinando o ângulo para empurrá-lo para baixo
+			myRoot.CFrame = targetRoot.CFrame * CFrame.new(0, 1.5, 0) * CFrame.Angles(math.rad(90), 0, 0)
+		end)
+	end
+end
+
+-- Função para atualizar a lista visual
+local function updatePlayerList()
+	for _, child in pairs(scrollingFrame:GetChildren()) do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+	
+	local count = 0
+	for _, p in pairs(Players:GetPlayers()) do
+		if p ~= player then
+			count = count + 1
+			
+			local pButton = Instance.new("TextButton")
+			pButton.Name = p.Name
+			pButton.Size = UDim2.new(1, -10, 0, 30)
+			pButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+			pButton.Text = p.DisplayName or p.Name
+			pButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+			pButton.TextSize = 14
+			pButton.Font = Enum.Font.SourceSans
+			pButton.Parent = scrollingFrame
+			
+			local pCorner = Instance.new("UICorner")
+			pCorner.CornerRadius = UDim.new(0, 5)
+			pCorner.Parent = pButton
+			
+			pButton.MouseButton1Click:Connect(function()
+				if not isFlinging then
+					pButton.BackgroundColor3 = Color3.fromRGB(231, 76, 60)
+					pButton.Text = "Lançando..."
+					doFling(p)
+					task.wait(7)
+					pButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+					pButton.Text = p.DisplayName or p.Name
+				end
+			end)
+		end
+	end
+	scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, count * 35)
+end
+
+Players.PlayerAdded:Connect(updatePlayerList)
+Players.PlayerRemoving:Connect(updatePlayerList)
+refreshButton.MouseButton1Click:Connect(updatePlayerList)
+
+updatePlayerList()
